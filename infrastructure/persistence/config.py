@@ -15,6 +15,13 @@ class Settings(BaseSettings):
     sql_password: SecretStr
     sql_driver: str
 
+    openai_api_key: SecretStr
+    openai_base_url: str
+    openai_embedding_model: str
+    openai_timeout: float
+    openai_embedding_dimensions: int
+
+
 
     @property
     def sqlalchemy_database_url(self) -> str:

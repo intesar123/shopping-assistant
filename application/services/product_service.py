@@ -9,3 +9,10 @@ class ProductService:
     async def get_by_id(self, product_id: int) -> Product | None:
         return await self._product_repository.get_by_id(product_id)
 
+    async def search(self, query: str) -> list[Product]:
+        return await self._product_repository.search(query)
+    async def get_active(self) -> list[Product]:
+        return await self._product_repository.get_active()
+    async def add_embedding(self) -> None:
+        await self._product_repository.add_embedding()
+

@@ -10,10 +10,19 @@ app = APIRouter(
 
 
 @app.get("/search")
-def get_products():
-    return ["Hello India", "Hello World"]
+async def get_products(query: str, product_service: productServiceDep):
+    return await product_service.search(query)
 
 
-@app.get("/{product_id}")
+@app.get("/get/{product_id}")
 async def get_product(product_id: int, product_service: productServiceDep):
     return await product_service.get_by_id(product_id)
+
+@app.get("/active")
+async def get_active_products(product_service: productServiceDep):
+    return await product_service.get_active()
+
+@app.get("/add-embedding")
+async def add_embedding(product_service: productServiceDep):
+    await product_service.add_embedding()
+    return {"status": "success"}

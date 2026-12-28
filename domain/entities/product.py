@@ -8,3 +8,6 @@ class Product:
     name: str
     description: str
     price: float
+    isActive: bool
+    embedding: list[float] | None = None
+    

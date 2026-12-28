@@ -21,6 +21,12 @@ Copy `.env.sample` to `.env` and set `SQL_SERVER`, `SQL_PORT`, `SQL_DATABASE`,
 Keep `.env` private. Configuration is loaded from `.env` in the current working
 directory; environment variables take precedence.
 
+Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_EMBEDDING_MODEL`,
+`OPENAI_TIMEOUT`, and `OPENAI_EMBEDDING_DIMENSIONS` in `.env` for the
+embedding client. `OPENAI_BASE_URL` is the OpenAI-compatible API base URL,
+for example `https://api.openai.com/v1`. Use a trusted HTTPS endpoint because
+the client sends its API key to that endpoint.
+
 The asynchronous SQLAlchemy engine uses `aioodbc` and encrypts SQL Server
 connections. It currently sets `TrustServerCertificate=yes`, so the server
 certificate is not validated. The engine connects lazily: successfully starting
@@ -39,10 +45,16 @@ Open the API documentation at `http://127.0.0.1:8000/docs`.
 ## Endpoints
 
 - `GET /` returns a greeting.
-- `GET /api/v1/products/search` returns a placeholder list.
-- `GET /api/v1/products/{product_id}` looks up a product in the database and
+- `GET /api/v1/products/search?query=...` searches product names.
+- `GET /api/v1/products/get/{product_id}` looks up a product in the database and
   returns `null` if it is not found. The database must contain the `products`
-  table with `id`, `name`, `description`, and `price` columns.
+  table, including an optional `embedding` column of SQL Server type
+  `VECTOR(1536)`; the model maps embeddings to Python lists of floats.
+- `GET /api/v1/products/active` returns active products.
+- `GET /api/v1/products/add-embedding` sends product names and descriptions to
+  the configured embedding service and saves the returned vectors for products
+  without embeddings. Configure the service to return 1536 dimensions. Existing
+  non-null embeddings, including previous zero-vector placeholders, are skipped.
 
 ## Troubleshooting
 
