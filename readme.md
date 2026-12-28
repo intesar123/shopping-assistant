@@ -1,0 +1,81 @@
+# Shopping assistant
+
+A FastAPI application with a SQL Server-backed product lookup.
+
+## Setup
+
+Requirements:
+
+- Python 3.12 or later
+- [uv](https://docs.astral.sh/uv/)
+- Microsoft ODBC Driver 18 for SQL Server and an accessible SQL Server database
+
+Install the project's Python dependencies:
+
+```powershell
+uv sync
+```
+
+Copy `.env.sample` to `.env` and set `SQL_SERVER`, `SQL_PORT`, `SQL_DATABASE`,
+`SQL_USERNAME`, `SQL_PASSWORD`, and `SQL_DRIVER` for SQL Server authentication.
+Keep `.env` private. Configuration is loaded from `.env` in the current working
+directory; environment variables take precedence.
+
+The asynchronous SQLAlchemy engine uses `aioodbc` and encrypts SQL Server
+connections. It currently sets `TrustServerCertificate=yes`, so the server
+certificate is not validated. The engine connects lazily: successfully starting
+the app or importing it does not verify database connectivity.
+
+## Run
+
+From the project directory:
+
+```powershell
+uv run uvicorn main:app --reload
+```
+
+Open the API documentation at `http://127.0.0.1:8000/docs`.
+
+## Endpoints
+
+- `GET /` returns a greeting.
+- `GET /api/v1/products/search` returns a placeholder list.
+- `GET /api/v1/products/{product_id}` looks up a product in the database and
+  returns `null` if it is not found. The database must contain the `products`
+  table with `id`, `name`, `description`, and `price` columns.
+
+## Troubleshooting
+
+If startup fails with `The SQLAlchemy asyncio module requires that the Python
+'greenlet' library is installed`, sync the dependencies with `uv sync` and run
+the app through `uv run` so it uses the project environment. The project
+declares `sqlalchemy[asyncio]` and `aioodbc`, both needed for its asynchronous
+SQL Server setup.
+
+If a product lookup fails to connect, check the SQL Server settings, ODBC driver,
+network access, credentials, and database schema. Startup alone does not test
+the database connection.
+
+### Local SQL Server connection refused
+
+During the connection investigation, the configured server resolved to the
+local computer and ODBC Driver 18 was installed. The SQL Server service
+(`MSSQLSERVER`) was running, but TCP/IP was disabled and nothing was listening
+on port 1433. The connection failed with SQLSTATE `08001` and Windows error
+`10061` (connection refused), before database authentication could be verified.
+
+For a local default instance intended to use port 1433:
+
+1. Open SQL Server Configuration Manager and enable **TCP/IP** under **SQL
+   Server Network Configuration > Protocols for MSSQLSERVER**.
+2. In TCP/IP properties, on the **IP Addresses** tab, set the **IPAll** TCP
+   port to `1433` and clear its TCP dynamic ports setting.
+3. Restart the SQL Server service to apply the changes. Restarting interrupts
+   existing connections.
+4. Confirm the listener is reachable with `Test-NetConnection -ComputerName
+   localhost -Port 1433`, then retry the product lookup. A successful TCP test
+   does not verify credentials, database access, or the schema.
+
+Ensure `SQL_PORT` matches the configured SQL Server port. If using a different
+instance or a remote server, check that server's TCP settings and firewall
+instead.
