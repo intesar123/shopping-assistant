@@ -26,9 +26,11 @@ Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_EMBEDDING_MODEL`,
 embedding client. `OPENAI_BASE_URL` is the OpenAI-compatible API base URL,
 for example `https://api.openai.com/v1`. Use a trusted HTTPS endpoint because
 the client sends its API key to that endpoint.
-Set `OPENAI_CHAT_KEY`, `OPENAI_CHAT_URL`, and `OPENAI_CHAT_MODEL` for the
-OpenAI-compatible chat service. Use a trusted HTTPS URL; questions and retrieved
-product details are sent to that service.
+Set `OPENAI_CHAT_KEY`, `OPENAI_CHAT_BASE_URL`, and `OPENAI_CHAT_MODEL` for the
+OpenAI-compatible chat service. The sample currently names the URL variable
+`OPENAI_CHAT_URL`; rename it to `OPENAI_CHAT_BASE_URL` in your `.env`. Use a
+trusted HTTPS URL; questions and retrieved product details are sent to that
+service.
 
 The asynchronous SQLAlchemy engine uses `aioodbc` and encrypts SQL Server
 connections. It currently sets `TrustServerCertificate=yes`, so the server
@@ -66,6 +68,25 @@ Open the API documentation at `http://127.0.0.1:8000/docs`.
   up to five products. Send a JSON body such as
   `{"question": "What cotton shirts are available?"}`. The question must not
   be empty or whitespace. The previous query parameter is no longer accepted.
+
+### Chat example
+
+After configuring both embedding and chat services, populating product
+embeddings with the `add-embedding` endpoint, and starting the app, send:
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/v1/chat" `
+  -Method Post -ContentType "application/json" `
+  -Body '{"question":"What cotton shirts are available?"}'
+```
+
+The response is a JSON string containing the generated answer. If no products
+have embeddings, the response is `"I couldn't find any products."` Missing,
+empty, or whitespace-only questions return HTTP 422.
+
+The app embeds the question, ranks products by cosine distance, and sends up to
+five product records to the chat model. The current search has no relevance
+threshold, so a returned product is not necessarily relevant to the question.
 
 ## Troubleshooting
 
