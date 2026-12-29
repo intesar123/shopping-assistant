@@ -21,6 +21,9 @@ with patch.dict(
         "OPENAI_EMBEDDING_MODEL": "test-model",
         "OPENAI_TIMEOUT": "10",
         "OPENAI_EMBEDDING_DIMENSIONS": "1536",
+        "OPENAI_CHAT_KEY": "test-chat",
+        "OPENAI_CHAT_URL": "https://chat.example.invalid/v1",
+        "OPENAI_CHAT_MODEL": "chat-model",
     },
 ):
     from infrastructure.persistence.models.product_model import ProductModel, Vector

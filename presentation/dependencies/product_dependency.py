@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends, Request
+from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from application.ports.product_embedding import ProductEmbeddingServicePort
@@ -28,3 +29,8 @@ async def get_product_service(
 
 
 productServiceDep = Annotated[ProductService, Depends(get_product_service)]
+
+async def get_chat_service(request: Request) -> AsyncOpenAI:
+    return request.app.state.chat_client
+
+chatServiceDep = Annotated[AsyncOpenAI, Depends(get_chat_service)]

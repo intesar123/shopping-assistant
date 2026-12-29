@@ -23,14 +23,54 @@ with patch.dict(
         "OPENAI_EMBEDDING_MODEL": "test-model",
         "OPENAI_TIMEOUT": "10",
         "OPENAI_EMBEDDING_DIMENSIONS": "1536",
+        "OPENAI_CHAT_KEY": "test-chat",
+        "OPENAI_CHAT_URL": "https://chat.example.invalid/v1",
+        "OPENAI_CHAT_MODEL": "chat-model",
     },
 ):
     from infrastructure.ai.product_embedding import OpenAiProductEmbeddingService
     from infrastructure.persistence.database import get_db_session
     from presentation.api.v1.api import api_router
+    from presentation.dependencies.product_dependency import get_product_service
 
 
 class EmbeddingDependencyTests(unittest.TestCase):
+    def test_chat_endpoint_uses_shared_client_and_configured_model(self):
+        product = SimpleNamespace(
+            id=1, name="Shirt", description="Cotton shirt", price=12.0
+        )
+        service = SimpleNamespace(
+            search_by_embedding=AsyncMock(return_value=[product])
+        )
+        completion = AsyncMock(
+            return_value=SimpleNamespace(
+                choices=[SimpleNamespace(message=SimpleNamespace(content="A cotton shirt."))]
+            )
+        )
+        chat_client = SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(create=completion))
+        )
+        app = FastAPI()
+        app.include_router(api_router)
+        app.state.chat_client = chat_client
+        app.dependency_overrides[get_product_service] = lambda: service
+
+        with patch("presentation.api.v1.chat.settings", SimpleNamespace(openai_chat_model="chat-model")):
+            with TestClient(app) as client:
+                response = client.post("/api/v1/chat", json={"question": "cotton clothing"})
+                invalid_responses = [
+                    client.post("/api/v1/chat", json={"question": "   "}),
+                    client.post("/api/v1/chat", json={}),
+                    client.post("/api/v1/chat", params={"question": "cotton clothing"}),
+                ]
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), "A cotton shirt.")
+        self.assertEqual([response.status_code for response in invalid_responses], [422, 422, 422])
+        service.search_by_embedding.assert_awaited_once_with("cotton clothing")
+        self.assertEqual(completion.await_args.kwargs["model"], "chat-model")
+        self.assertIn("Cotton shirt", completion.await_args.kwargs["messages"][1]["content"])
+
     def test_endpoint_injects_embedding_service_into_repository(self):
         session = MagicMock(spec=AsyncSession)
         session.execute.return_value = MagicMock()

@@ -26,6 +26,9 @@ Set `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_EMBEDDING_MODEL`,
 embedding client. `OPENAI_BASE_URL` is the OpenAI-compatible API base URL,
 for example `https://api.openai.com/v1`. Use a trusted HTTPS endpoint because
 the client sends its API key to that endpoint.
+Set `OPENAI_CHAT_KEY`, `OPENAI_CHAT_URL`, and `OPENAI_CHAT_MODEL` for the
+OpenAI-compatible chat service. Use a trusted HTTPS URL; questions and retrieved
+product details are sent to that service.
 
 The asynchronous SQLAlchemy engine uses `aioodbc` and encrypts SQL Server
 connections. It currently sets `TrustServerCertificate=yes`, so the server
@@ -59,6 +62,10 @@ Open the API documentation at `http://127.0.0.1:8000/docs`.
   and returns products with embeddings ordered by cosine distance. This requires
   SQL Server 2025 or another SQL Server platform supporting `VECTOR_DISTANCE`;
   the query and stored embeddings must have matching dimensions.
+- `POST /api/v1/chat` retrieves matching products and generates an answer using
+  up to five products. Send a JSON body such as
+  `{"question": "What cotton shirts are available?"}`. The question must not
+  be empty or whitespace. The previous query parameter is no longer accepted.
 
 ## Troubleshooting
 

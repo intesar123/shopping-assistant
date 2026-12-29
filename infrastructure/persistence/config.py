@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     openai_timeout: float
     openai_embedding_dimensions: int
 
-
+    openai_chat_key: SecretStr
+    openai_chat_base_url: str
+    openai_chat_model: str
 
     @property
     def sqlalchemy_database_url(self) -> str:
