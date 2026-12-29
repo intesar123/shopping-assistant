@@ -55,6 +55,10 @@ Open the API documentation at `http://127.0.0.1:8000/docs`.
   the configured embedding service and saves the returned vectors for products
   without embeddings. Configure the service to return 1536 dimensions. Existing
   non-null embeddings, including previous zero-vector placeholders, are skipped.
+- `GET /api/v1/products/search-by-embedding?search_text=...` embeds the query
+  and returns products with embeddings ordered by cosine distance. This requires
+  SQL Server 2025 or another SQL Server platform supporting `VECTOR_DISTANCE`;
+  the query and stored embeddings must have matching dimensions.
 
 ## Troubleshooting
 

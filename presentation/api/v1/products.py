@@ -26,3 +26,7 @@ async def get_active_products(product_service: productServiceDep):
 async def add_embedding(product_service: productServiceDep):
     await product_service.add_embedding()
     return {"status": "success"}
+
+@app.get("/search-by-embedding")
+async def search_by_embedding(search_text: str, product_service: productServiceDep):
+    return await product_service.search_by_embedding(search_text)

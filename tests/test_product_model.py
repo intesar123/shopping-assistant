@@ -1,3 +1,4 @@
+import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -51,6 +52,35 @@ class ProductVectorTests(unittest.TestCase):
 
 
 class ProductEmbeddingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_embedding_search_orders_non_null_vectors_by_cosine_distance(self):
+        session = MagicMock(spec=AsyncSession)
+        products = [
+            SimpleNamespace(
+                id=1, name="Item", description="Details", price=12.0, isActive=True
+            )
+        ]
+        session.execute.return_value = MagicMock()
+        session.execute.return_value.scalars.return_value.all.return_value = products
+        vector = [0.1] * 1536
+        embedding_service = SimpleNamespace(embed_product=AsyncMock(return_value=vector))
+
+        result = await SQLProductRepository(session, embedding_service).search_by_embedding(
+            "find cloth"
+        )
+
+        embedding_service.embed_product.assert_awaited_once_with("find cloth")
+        statement = session.execute.await_args.args[0]
+        compiled = statement.compile(dialect=mssql.dialect())
+        sql = str(compiled).upper()
+        self.assertIn("PRODUCTS.EMBEDDING IS NOT NULL", sql)
+        self.assertIn("ORDER BY VECTOR_DISTANCE('COSINE', PRODUCTS.EMBEDDING", sql)
+        self.assertIn("AS NVARCHAR(MAX)) AS VECTOR(1536))", sql)
+        self.assertNotIn("PRODUCTS.EMBEDDING =", sql)
+        self.assertEqual(list(compiled.params.values()), [vector])
+        processor = next(iter(compiled._bind_processors.values()))
+        self.assertEqual(json.loads(processor(vector)), vector)
+        self.assertEqual([(p.id, p.name, p.embedding) for p in result], [(1, "Item", None)])
+
     async def test_product_embeddings_are_generated_and_saved(self):
         session = MagicMock(spec=AsyncSession)
         products = [

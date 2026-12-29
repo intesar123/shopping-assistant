@@ -15,4 +15,6 @@ class ProductService:
         return await self._product_repository.get_active()
     async def add_embedding(self) -> None:
         await self._product_repository.add_embedding()
+    async def search_by_embedding(self, search_text: str) -> list[Product]:
+        return await self._product_repository.search_by_embedding(search_text)
 

@@ -1,10 +1,14 @@
-from sqlalchemy import select
+from sqlalchemy import cast, func, literal, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from application.ports.product_embedding import ProductEmbeddingServicePort
 from domain.entities.product import Product
 from domain.repositories.product_repository import IProductRepository
-from infrastructure.persistence.models.product_model import ProductModel
+from infrastructure.persistence.models.product_model import (
+    PRODUCT_EMBEDDING_DIMENSIONS,
+    ProductModel,
+    Vector,
+)
 
 
 class SQLProductRepository(IProductRepository):
@@ -68,3 +72,27 @@ class SQLProductRepository(IProductRepository):
             db_product.embedding = await self._embedding_service.embed_product(f"name: {db_product.name} description: {db_product.description}")
             self._session.add(db_product)
         await self._session.commit()
+
+    async def search_by_embedding(self, search_text: str) -> list[Product]:
+        embedding = await self._embedding_service.embed_product(search_text)
+        vector_type = Vector(PRODUCT_EMBEDDING_DIMENSIONS)
+        query_vector = cast(literal(embedding, type_=vector_type), vector_type)
+        distance = func.vector_distance(
+            literal_column("'cosine'"), ProductModel.embedding, query_vector
+        )
+        result = await self._session.execute(
+            select(ProductModel)
+            .where(ProductModel.embedding.is_not(None))
+            .order_by(distance)
+        )
+        return [
+            Product(
+                id=db_product.id,
+                name=db_product.name,
+                description=db_product.description,
+                price=db_product.price,
+                isActive=db_product.isActive,
+                embedding=None,
+            )
+            for db_product in result.scalars().all()
+        ]
